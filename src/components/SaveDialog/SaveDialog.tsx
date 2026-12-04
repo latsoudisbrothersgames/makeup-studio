@@ -14,7 +14,10 @@ interface Props {
 export function SaveDialog({ defaultProjectName, defaultModelName, onSave, onCancel }: Props) {
   const [projectName, setProjectName] = useState(defaultProjectName);
   const [modelName, setModelName] = useState(defaultModelName);
-  const submit = () => onSave(sanitizeName(projectName) || defaultProjectName, sanitizeName(modelName));
+  const submit = () => onSave(
+    projectName === defaultProjectName ? defaultProjectName : sanitizeName(projectName) || defaultProjectName,
+    sanitizeName(modelName),
+  );
   return (
     <Dialog
       title={S.saveTitle}

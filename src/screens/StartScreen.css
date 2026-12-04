@@ -1,8 +1,13 @@
 .start {
   align-items: center;
-  justify-content: center;
+  /* Όχι justify-content: center — όταν το περιεχόμενο ξεπερνά την οθόνη, το επάνω μέρος
+     (εικόνα, τίτλος) κοβόταν χωρίς να φτάνεται με κύλιση. Τα auto margins κεντράρουν όταν χωρά. */
+  justify-content: flex-start;
   gap: 28px;
 }
+
+.start > :first-child { margin-top: auto; }
+.start > :last-child { margin-bottom: auto; }
 
 .start__hero {
   display: flex;

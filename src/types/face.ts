@@ -5,7 +5,12 @@ export type Poly = Pt[];
 export type Expression = 'neutral' | 'blink' | 'smile' | 'wow';
 export const EXPRESSIONS: Expression[] = ['neutral', 'blink', 'smile', 'wow'];
 
-export type FaceId = 'f1' | 'f2' | 'f3' | 'f4';
+export const FACE_IDS = ['f1', 'f2', 'f3', 'f4'] as const;
+export type FaceId = (typeof FACE_IDS)[number];
+
+export function isFaceId(v: unknown): v is FaceId {
+  return FACE_IDS.some((id) => id === v);
+}
 
 export type RegionId =
   | 'skin'

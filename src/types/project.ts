@@ -13,7 +13,8 @@ export interface Project {
   /** 128px PNG data URL ή '' αν δεν χώρεσε. */
   thumb: string;
   /** Άλμπουμ: από πού ήρθε η δημιουργία. */
-  kind?: 'studio' | 'salon';
+  kind?: 'studio' | 'salon' | 'story';
+  story?: string;
   /** Σαλόνι: όνομα πελάτισσας και αφορμή («Πάει σε γάμο.»). */
   customer?: string;
   occasion?: string;

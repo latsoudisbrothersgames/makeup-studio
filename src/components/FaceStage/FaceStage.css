@@ -94,3 +94,71 @@ body.is-dragging .face-stage__overlay {
   background: radial-gradient(circle at 82% 16%, #ffe680 0 26px, rgba(255, 230, 128, 0.3) 30px, transparent 40px);
   pointer-events: none;
 }
+
+/* Story scenes
+   story-sea: aqua, teal and bubbles
+   story-castle: lilac, rose and gold lights
+   story-space: indigo and small stars
+   story-carnival: warm yellow and confetti
+   story-garden: blue sky, green grass and flowers
+   story-snow: pale blue, white and snow dots */
+.face-stage__frame[data-bg='story-sea'] {
+  background:
+    radial-gradient(circle at 15% 28%, #e1ffff 0 5px, #a9eff1 6px 9px, transparent 10px),
+    radial-gradient(circle at 82% 16%, #e8ffff 0 7px, #b2f3f5 8px 11px, transparent 12px),
+    radial-gradient(circle at 88% 55%, #c3f6f7 0 4px, #80dee6 5px 7px, transparent 8px),
+    radial-gradient(circle at 22% 76%, #a9eff1 0 5px, transparent 7px),
+    radial-gradient(ellipse at 50% 32%, #e3ffff 0%, transparent 62%),
+    linear-gradient(175deg, #a3f4ee 0%, #59cfcc 57%, #127582 100%);
+}
+
+.face-stage__frame[data-bg='story-castle'] {
+  background:
+    radial-gradient(circle at 15% 29%, #fff8cc 0 7px, #fff4bb80 11px, transparent 25px),
+    radial-gradient(circle at 83% 24%, #fff8cc 0 11px, #fff4bb80 15px, transparent 33px),
+    radial-gradient(circle at 72% 71%, #ffefb1 0 5px, transparent 17px),
+    radial-gradient(ellipse at 50% 38%, #fff8f8 0%, transparent 69%),
+    linear-gradient(145deg, #c7b1f1 0%, #eed4fb 49%, #ed9dbb 100%);
+}
+
+.face-stage__frame[data-bg='story-space'] {
+  background:
+    radial-gradient(circle at 12% 27%, #d2e8ff 0 2px, transparent 3px),
+    radial-gradient(circle at 77% 12%, #ffffe8 0 3px, transparent 4px),
+    radial-gradient(circle at 88% 39%, #d2e8ff 0 2px, transparent 3px),
+    radial-gradient(circle at 80% 75%, #f8f2cd 0 2px, transparent 3px),
+    radial-gradient(circle at 16% 71%, #f8f2cd 0 2px, transparent 3px),
+    radial-gradient(circle at 34% 15%, #fff 0 1px, transparent 2px),
+    radial-gradient(ellipse at 50% 44%, #a8c0f1 0%, #5369b1 48%, #202c64 79%, #141b48 100%);
+}
+
+.face-stage__frame[data-bg='story-carnival'] {
+  background:
+    radial-gradient(circle at 14% 25%, #f481a2 0 5px, transparent 6px),
+    radial-gradient(circle at 82% 18%, #6ac9c2 0 7px, transparent 8px),
+    radial-gradient(circle at 76% 34%, #b995ef 0 4px, transparent 5px),
+    radial-gradient(circle at 88% 67%, #f08072 0 6px, transparent 7px),
+    radial-gradient(circle at 12% 70%, #70bbd8 0 7px, transparent 8px),
+    radial-gradient(circle at 27% 82%, #be98ed 0 4px, transparent 5px),
+    radial-gradient(ellipse at 50% 38%, #fff9d8 7%, #ffe6a0 58%, #ffc872 100%);
+}
+
+.face-stage__frame[data-bg='story-garden'] {
+  background:
+    radial-gradient(circle at 15% 73%, #ffe1ef 0 7px, transparent 8px),
+    radial-gradient(circle at 22% 81%, #ffec91 0 5px, transparent 6px),
+    radial-gradient(circle at 81% 75%, #ffadca 0 7px, transparent 8px),
+    radial-gradient(circle at 88% 84%, #fff3ac 0 5px, transparent 6px),
+    radial-gradient(ellipse at 50% 40%, #f5fffa 0%, transparent 58%),
+    linear-gradient(180deg, #b7e5ff 0%, #e8faff 60%, #c9efab 62%, #85cc83 100%);
+}
+
+.face-stage__frame[data-bg='story-snow'] {
+  background:
+    radial-gradient(circle at 17% 23%, #fff 0 4px, transparent 5px),
+    radial-gradient(circle at 80% 16%, #fff 0 6px, transparent 7px),
+    radial-gradient(circle at 89% 45%, #fff 0 3px, transparent 4px),
+    radial-gradient(circle at 10% 62%, #fff 0 3px, transparent 4px),
+    radial-gradient(circle at 74% 69%, #fff 0 5px, transparent 6px),
+    linear-gradient(170deg, #b8daf8 0%, #e7f6ff 49%, #fff 100%);
+}

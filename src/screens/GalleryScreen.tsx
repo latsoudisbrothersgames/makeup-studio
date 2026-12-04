@@ -2,8 +2,10 @@ import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { playSound } from '../audio/soundManager';
 import { Button } from '../components/Button/Button';
-import { ConfirmDialog } from '../components/Dialog/Dialog';
+import { BeforeAfter } from '../components/BeforeAfter/BeforeAfter';
+import { ConfirmDialog, Dialog } from '../components/Dialog/Dialog';
 import { faceById } from '../data/faces';
+import { storyById } from '../data/stories';
 import { S } from '../data/strings';
 import { deleteProject, loadGallery } from '../storage/gallery';
 import { useSession } from '../state/SessionContext';
@@ -16,12 +18,17 @@ export function GalleryScreen() {
   const session = useSession();
   const [projects, setProjects] = useState<Project[]>(() => loadGallery());
   const [toDelete, setToDelete] = useState<Project | null>(null);
+  const [toCompare, setToCompare] = useState<Project | null>(null);
+  const closeDelete = useCallback(() => setToDelete(null), []);
+  const closeCompare = useCallback(() => setToCompare(null), []);
+  const compareFace = faceById(toCompare?.faceId);
 
   const open = (p: Project) => {
     session.setFace(p.faceId);
     session.setModelName(p.modelName);
     session.setProjectId(p.id);
-    nav(`/studio?project=${encodeURIComponent(p.id)}`);
+    const story = storyById(p.story);
+    nav(`/studio?project=${encodeURIComponent(p.id)}${story ? `&story=${story.id}` : ''}`);
   };
 
   const confirmDelete = useCallback(() => {
@@ -53,7 +60,8 @@ export function GalleryScreen() {
                 <h2 className="pcard__title">{p.projectName}</h2>
                 <p className="pcard__meta">
                   {p.kind === 'salon' ? <span className="pcard__badge" data-badge="salon">💇 {S.albumSalon}{p.stars ? ` · ${'★'.repeat(p.stars)}` : ''}</span> : null}
-                  {p.kind === 'salon' ? <br /> : null}
+                  {p.kind === 'story' ? <span className="pcard__badge" data-badge="story">📖 {S.albumStory}</span> : null}
+                  {p.kind === 'salon' || p.kind === 'story' ? <br /> : null}
                   {face?.nameEl}{p.modelName ? ` · ${p.modelName}` : ''}
                   <br />
                   <span className="pcard__date">{new Date(p.updatedAt).toLocaleDateString('el-GR')}</span>
@@ -61,6 +69,9 @@ export function GalleryScreen() {
                 <div className="pcard__actions">
                   <Button variant="mint" onClick={() => open(p)} data-action="open">{S.open}</Button>
                   <Button variant="ghost" onClick={() => setToDelete(p)} data-action="delete">{S.delete}</Button>
+                  {face && p.layers.length > 0 && (
+                    <Button className="pcard__compare" variant="lilac" icon="🪄" onClick={() => setToCompare(p)} data-action="before-after">{S.beforeAfter}</Button>
+                  )}
                 </div>
               </article>
             );
@@ -73,8 +84,17 @@ export function GalleryScreen() {
           body={toDelete.projectName}
           yesLabel={S.yesDelete}
           onYes={confirmDelete}
-          onNo={() => setToDelete(null)}
+          onNo={closeDelete}
         />
+      )}
+      {toCompare && compareFace && (
+        <Dialog
+          title={toCompare.projectName}
+          onClose={closeCompare}
+          actions={<Button onClick={closeCompare} data-autofocus>{S.ok}</Button>}
+        >
+          <BeforeAfter face={compareFace} layers={toCompare.layers} bg={storyById(toCompare.story)?.bg ?? 'classic'} />
+        </Dialog>
       )}
     </main>
   );

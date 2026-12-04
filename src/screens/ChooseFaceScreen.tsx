@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { playSound } from '../audio/soundManager';
 import { Button } from '../components/Button/Button';
 import { FACES } from '../data/faces';
 import { S } from '../data/strings';
+import { storyById } from '../data/stories';
 import { loadFaceImages } from '../hooks/useFaceImages';
 import { MAX_NAME_LENGTH, sanitizeName } from '../storage/gallery';
 import { useSession } from '../state/SessionContext';
@@ -34,19 +35,25 @@ export function ChooseFaceScreen() {
   const session = useSession();
   const [params] = useSearchParams();
   const gameMode = params.get('mode') === 'game';
+  const storyMode = params.get('mode') === 'story';
+  const story = storyMode ? storyById(params.get('story')) : undefined;
   const [faceId, setFaceId] = useState<FaceId>(session.faceId ?? 'f1');
   const [name, setName] = useState(session.modelName);
+
+  if (storyMode && !story) return <Navigate to="/stories" replace />;
 
   const go = () => {
     session.setFace(faceId);
     session.setModelName(sanitizeName(name));
     session.setProjectId(null);
-    nav(gameMode ? '/game' : '/studio?new=1');
+    const studioUrl = story ? `/studio?new=1&story=${story.id}` : '/studio?new=1';
+    nav(gameMode ? '/game' : studioUrl);
   };
 
   return (
     <main className="screen screen--scroll choose">
       <h1 className="screen__title">{S.chooseTitle}</h1>
+      {story && <p className="screen__sub" data-story-sub>{story.emoji} {story.titleEl}</p>}
       <div className="choose__grid">
         {FACES.map((f) => (
           <button
@@ -77,7 +84,7 @@ export function ChooseFaceScreen() {
         <Button size="xl" type="submit" data-action="go">{S.letsGo}</Button>
       </form>
       <div className="choose__footer">
-        <Button variant="ghost" icon="←" onClick={() => nav('/')}>{S.back}</Button>
+        <Button variant="ghost" icon="←" onClick={() => nav(story ? '/stories' : '/')}>{S.back}</Button>
       </div>
     </main>
   );

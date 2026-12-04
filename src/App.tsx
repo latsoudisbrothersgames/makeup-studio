@@ -9,6 +9,7 @@ import { GalleryScreen } from './screens/GalleryScreen';
 import { GameScreen } from './screens/GameScreen';
 import { SalonScreen } from './screens/SalonScreen';
 import { ShopScreen } from './screens/ShopScreen';
+import { StoriesScreen } from './screens/StoriesScreen';
 import { RegionEditor } from './dev/RegionEditor';
 
 export default function App() {
@@ -27,6 +28,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<StartScreen />} />
           <Route path="/choose" element={<ChooseFaceScreen />} />
+          <Route path="/stories" element={<StoriesScreen />} />
           <Route path="/studio" element={<StudioScreen />} />
           <Route path="/gallery" element={<GalleryScreen />} />
           <Route path="/game" element={<GameScreen />} />

@@ -8,6 +8,8 @@ import { DragGhost } from '../components/DragGhost/DragGhost';
 import { FaceStage, type FaceStageHandle } from '../components/FaceStage/FaceStage';
 import { SaveDialog } from '../components/SaveDialog/SaveDialog';
 import { PhotoDialog } from '../components/PhotoDialog/PhotoDialog';
+import { StoryDialog } from '../components/StoryDialog/StoryDialog';
+import { Button } from '../components/Button/Button';
 import { renderPhoto, type PhotoBg, type ShareResult } from '../engine/exportImage';
 import { makeCanvas, ctx2d } from '../engine/canvas';
 import { Toast } from '../components/Toast/Toast';
@@ -15,6 +17,7 @@ import { Catwalk } from '../components/Catwalk/Catwalk';
 import { COSMETICS } from '../data/cosmetics';
 import { faceById } from '../data/faces';
 import { S } from '../data/strings';
+import { fillName, storyById, type Story, type StoryIdea } from '../data/stories';
 import { lockedMessage } from '../data/shop';
 import { loadSprites } from '../assets/sprites';
 import { FaceAnimator, type Particle } from '../engine/animator';
@@ -37,20 +40,28 @@ import type { AppliedLayer, CosmeticCategory } from '../types/cosmetic';
 import { REGION_IDS, type Expression, type Pt, type RegionId } from '../types/face';
 import type { Project } from '../types/project';
 import '../styles/layout.css';
+import './StudioScreen.css';
 
-type DialogKind = 'none' | 'confirmClear' | 'save' | 'leave' | 'photo';
+type DialogKind = 'none' | 'confirmClear' | 'save' | 'leave' | 'photo' | 'story';
 type HintMood = 'idle' | 'good' | 'bad';
+type StorySave = { kind: 'story'; story: string; sub: string };
 
 export function StudioScreen() {
+  const [params] = useSearchParams();
+  const story = storyById(params.get('story'));
+  const key = story && [story.id, params.get('face'), params.get('new'), params.get('project')].join('|');
+  return <Studio key={key} params={params} story={story} />;
+}
+
+function Studio({ params, story }: { params: URLSearchParams; story?: Story }) {
   const nav = useNavigate();
   const session = useSession();
-  const [params] = useSearchParams();
   const debug = params.has('debug');
 
   // Το πρόσωπο έρχεται από τη συνεδρία ή από το ?face= (για δοκιμές/επανάληψη).
   const face = useMemo(() => faceById(session.faceId ?? params.get('face')), [session.faceId, params]);
   useEffect(() => {
-    if (!face) nav('/choose', { replace: true });
+    if (!face) nav(story ? `/choose?mode=story&story=${story.id}` : '/choose', { replace: true });
     else if (!session.faceId) session.setFace(face.id);
     const m = params.get('model');
     if (m && !session.modelName) session.setModelName(sanitizeName(m));
@@ -77,10 +88,17 @@ export function StudioScreen() {
   const stageRef = useRef<FaceStageHandle>(null);
   const overlayRef = useRef<{ hints: RegionId[]; glow: RegionId[]; marker?: Pt }>({ hints: [], glow: [] });
   const particlesRef = useRef<Particle[]>([]);
-  const [hint, setHint] = useState<{ text: string; mood: HintMood }>({ text: S.hintIdle, mood: 'idle' });
-  const [dialog, setDialog] = useState<DialogKind>('none');
+  const idleHint = story && face ? fillName(story.nudgeEl, face.nameEl) : S.hintIdle;
+  const [hint, setHint] = useState<{ text: string; mood: HintMood }>({ text: idleHint, mood: 'idle' });
+  const [dialog, setDialog] = useState<DialogKind>(() => story && params.get('new') === '1' && !params.has('project') ? 'story' : 'none');
+  const closeDialog = useCallback(() => setDialog('none'), []);
+  const closeStory = useCallback(() => {
+    setHint({ text: idleHint, mood: 'idle' });
+    closeDialog();
+  }, [idleHint, closeDialog]);
   /** Πασαρέλα μετά από κάθε αποθήκευση. */
   const [catwalk, setCatwalk] = useState<{ caption: string; sub: string } | null>(null);
+  const closeCatwalk = useCallback(() => setCatwalk(null), []);
   const [pendingNav, setPendingNav] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [sel, setSel] = useState<PanelSelection>(() => defaultSelection('lipstick', face ?? faceById('f1')!));
@@ -111,6 +129,7 @@ export function StudioScreen() {
         return;
       }
     }
+    if (story) session.setProjectId(null);
     dispatch({ type: 'load', layers: [] });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [face, params]);
@@ -159,6 +178,22 @@ export function StudioScreen() {
     return () => animator.stop();
   }, [animator]);
 
+  const pendingTimers = useRef(new Set<number>());
+  const schedule = useCallback((delay: number, run: () => void) => {
+    const timer = window.setTimeout(() => {
+      pendingTimers.current.delete(timer);
+      run();
+    }, delay);
+    pendingTimers.current.add(timer);
+  }, []);
+  useEffect(() => {
+    const timers = pendingTimers.current;
+    return () => {
+      for (const timer of timers) window.clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
+
   // ── Εφαρμογή καλλυντικού ──────────────────────────────────────────
   const applyLayer = useCallback((layer: AppliedLayer, anchor?: Pt) => {
     dispatch({ type: 'apply', layer });
@@ -166,9 +201,9 @@ export function StudioScreen() {
     const def = COSMETICS[layer.category];
     animator.trigger(def.anim, anchor);
     playSound(def.anim === 'wow' ? 'wow' : 'pop');
-    window.setTimeout(() => playSound('sparkle'), 90);
+    schedule(90, () => playSound('sparkle'));
     stageRef.current?.bounce();
-  }, [animator, compositor]);
+  }, [animator, compositor, schedule]);
 
   const onDrop = useCallback((p: DragPayload, res: Extract<DropResolution, { ok: true }>) => {
     if (p.cosmetic.category === 'remover') {
@@ -182,14 +217,14 @@ export function StudioScreen() {
         playSound('boing');
         setHint({ text: S.hintNothingToRemove, mood: 'bad' });
       }
-      window.setTimeout(() => setHint((h) => (h.text === S.hintRemoved || h.text === S.hintNothingToRemove ? { text: S.hintIdle, mood: 'idle' } : h)), 1600);
+      schedule(1600, () => setHint((h) => (h.text === S.hintRemoved || h.text === S.hintNothingToRemove ? { text: idleHint, mood: 'idle' } : h)));
       return;
     }
     if (p.cosmetic.category === 'sticker' && isAccessorySlot(res.regionIds[0])) {
       const deco = decorateAccessory(layersRef.current, res.regionIds[0], p.variant ?? 'heart', p.color, newLayerId());
       if (deco) { applyLayer(deco, res.anchor); setHint({ text: S.hintDone, mood: 'good' }); }
       else { playSound('boing'); setHint({ text: S.hintNoAccessory, mood: 'bad' }); }
-      window.setTimeout(() => setHint((h) => (h.mood === 'idle' ? h : { text: S.hintIdle, mood: 'idle' })), 1400);
+      schedule(1400, () => setHint((h) => (h.mood === 'idle' || h.text === S.salonEmpty ? h : { text: idleHint, mood: 'idle' })));
       return;
     }
     const layer: AppliedLayer = {
@@ -203,8 +238,8 @@ export function StudioScreen() {
     };
     applyLayer(layer, res.anchor);
     setHint({ text: S.hintDone, mood: 'good' });
-    window.setTimeout(() => setHint((h) => (h.text === S.hintDone ? { text: S.hintIdle, mood: 'idle' } : h)), 1400);
-  }, [applyLayer, face]);
+    schedule(1400, () => setHint((h) => (h.text === S.hintDone ? { text: idleHint, mood: 'idle' } : h)));
+  }, [applyLayer, face, idleHint, schedule]);
 
   const drag = useDragCosmetic({
     face: face ?? faceById('f1')!,
@@ -222,7 +257,7 @@ export function StudioScreen() {
     onEnd: () => {
       overlayRef.current = { hints: [], glow: [] };
       drawOverlayNow();
-      setHint((h) => (h.mood === 'good' ? h : { text: S.hintIdle, mood: 'idle' }));
+      setHint((h) => (h.mood === 'good' ? h : { text: idleHint, mood: 'idle' }));
     },
   });
 
@@ -255,13 +290,19 @@ export function StudioScreen() {
     setHint({ text: S.hintCleared, mood: 'good' });
   };
 
-  const persist = useCallback((projectName: string, modelName: string): boolean => {
+  const storySave = useMemo<StorySave | undefined>(() => story && face
+    ? { kind: 'story', story: story.id, sub: fillName(story.endingEl, face.nameEl) }
+    : undefined, [story, face]);
+  const persist = useCallback((projectName: string, modelName: string, storyInfo?: StorySave): boolean => {
     if (!face || !compositor) return false;
     // Thumbnail πάντα με ουδέτερη έκφραση.
     const neutral = compositor.render('neutral', layersRef.current);
     const thumb = makeThumbnail(neutral);
     stageRef.current?.render(exprRef.current, layersRef.current);
     const existing = session.projectId ? loadGallery().find((p) => p.id === session.projectId) : undefined;
+    // Μια εγγραφή ιστορίας που ξανασώζεται από το απλό στούντιο (π.χ. μετά το «Παιχνίδι») μένει ιστορία.
+    const keptStory = existing?.kind === 'story' ? existing.story : undefined;
+    const storyId = storyInfo?.story ?? keptStory;
     const now = new Date().toISOString();
     const project: Project = {
       v: 1,
@@ -273,7 +314,8 @@ export function StudioScreen() {
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
       thumb,
-      kind: 'studio',
+      kind: storyInfo?.kind ?? (existing?.kind === 'story' ? 'story' : 'studio'),
+      ...(storyId !== undefined && { story: storyId }),
     };
     const r = saveProject(project);
     if (r === 'full') { setToast(S.galleryFull); return false; }
@@ -283,14 +325,17 @@ export function StudioScreen() {
     dispatch({ type: 'markSaved' });
     playSound('save');
     setToast(r === 'ok-no-thumb' ? S.savedNoThumb : S.saved);
-    setCatwalk({ caption: modelName || face.nameEl, sub: projectName });
+    setCatwalk({
+      caption: storyInfo ? face.nameEl : modelName || face.nameEl,
+      sub: storyInfo?.sub ?? projectName,
+    });
     return true;
   }, [face, compositor, session]);
 
   const onSaveClick = () => {
     if (session.projectId) {
       const existing = loadGallery().find((p) => p.id === session.projectId);
-      if (existing) { persist(existing.projectName, session.modelName); return; }
+      if (existing) { persist(existing.projectName, session.modelName, storySave); return; }
     }
     setDialog('save');
   };
@@ -309,6 +354,7 @@ export function StudioScreen() {
     if (!face || !testHooksEnabled()) return;
     const api = {
       ready: !!compositor,
+      story: story?.id ?? null,
       apply(category: CosmeticCategory, color: string, opts?: { variant?: string; regionId?: RegionId; at?: Pt }) {
         const c = COSMETICS[category];
         let regionIds: RegionId[] = [];
@@ -350,16 +396,41 @@ export function StudioScreen() {
         const r = el.getBoundingClientRect();
         return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       },
-      saveAs: (projectName: string, modelName: string) => { persist(projectName, modelName); },
+      saveAs: (projectName: string, modelName: string) => { persist(projectName, modelName, storySave); },
     };
     installTestHook(api);
     return () => installTestHook(null);
-  }, [face, compositor, animator, applyLayer, persist]);
+  }, [face, compositor, animator, applyLayer, persist, story, storySave]);
 
   if (!face) return null;
 
-  const galleryCount = loadGallery().length;
-  const defaultProjectName = S.defaultProjectName(galleryCount + 1);
+  const projects = loadGallery();
+  const defaultProjectName = story ? `${story.emoji} ${story.titleEl}` : S.defaultProjectName(projects.length + 1);
+  const bg = story?.bg ?? session.stageBg;
+  const existingProject = story ? projects.find((p) => p.id === session.projectId) : undefined;
+  // Το πρόχειρο μπορεί να έχει νεότερες αλλαγές στο ίδιο έργο.
+  const anotherStory = !catwalk && !state.dirty && existingProject?.kind === 'story'
+    && existingProject.story === story?.id
+    && JSON.stringify(state.layers) === JSON.stringify(existingProject.layers);
+
+  const onStoryDone = () => {
+    if (anotherStory) {
+      guardedNav('/stories');
+      return;
+    }
+    if (state.layers.length === 0) {
+      const emptyHint = { text: S.salonEmpty, mood: 'bad' } as const;
+      setHint(emptyHint);
+      schedule(1400, () => setHint((h) => h === emptyHint ? { text: idleHint, mood: 'idle' } : h));
+      return;
+    }
+    persist(existingProject?.projectName ?? defaultProjectName, session.modelName, storySave);
+  };
+
+  const pickIdea = (idea: StoryIdea) => {
+    setSel({ ...idea, group: COSMETICS[idea.category].group });
+    closeStory();
+  };
 
   return (
     <main className="screen studio" data-expr={expr}>
@@ -373,14 +444,22 @@ export function StudioScreen() {
           onClear={() => setDialog('confirmClear')}
           onSave={onSaveClick}
           onGallery={() => guardedNav('/gallery')}
-          onChangeFace={() => guardedNav('/choose')}
+          onChangeFace={() => guardedNav(story ? `/choose?mode=story&story=${story.id}` : '/choose')}
           onPhoto={() => setDialog('photo')}
           onGame={() => guardedNav('/game')}
         />
       </div>
-      <div className={`hintbar studio__hint hintbar--${hint.mood}`} aria-live="polite">{hint.text}</div>
+      {story ? (
+        <div className="studio__hint storyrow">
+          <Button className="storyrow__open" variant="ghost" onClick={() => setDialog('story')} data-action="story-open" aria-label={S.storyOpen}>{story.emoji}</Button>
+          <div className={`hintbar hintbar--${hint.mood}`} aria-live="polite"><span>{hint.text}</span></div>
+          <Button className="storyrow__done" variant="mint" onClick={onStoryDone} data-action="story-done">{anotherStory ? S.storyAnother : S.storyDone}</Button>
+        </div>
+      ) : (
+        <div className={`hintbar studio__hint hintbar--${hint.mood}`} aria-live="polite">{hint.text}</div>
+      )}
       <div className="studio__stage">
-        <FaceStage face={face} compositor={compositor} ref={stageRef} bg={session.stageBg} />
+        <FaceStage face={face} compositor={compositor} ref={stageRef} bg={bg} />
       </div>
       <div className="studio__panel">
         <CosmeticsPanel
@@ -395,7 +474,7 @@ export function StudioScreen() {
       <DragGhost ghost={drag.ghost} ref={drag.ghostRef} />
 
       {dialog === 'confirmClear' && (
-        <ConfirmDialog title={S.confirmClearTitle} body={S.confirmClearBody} yesLabel={S.yesClear} onYes={doClear} onNo={() => setDialog('none')} />
+        <ConfirmDialog title={S.confirmClearTitle} body={S.confirmClearBody} yesLabel={S.yesClear} onYes={doClear} onNo={closeDialog} />
       )}
       {dialog === 'leave' && (
         <ConfirmDialog
@@ -403,15 +482,15 @@ export function StudioScreen() {
           body={S.leaveUnsavedBody}
           yesLabel={S.yesLeave}
           onYes={() => { setDialog('none'); if (pendingNav) nav(pendingNav); }}
-          onNo={() => setDialog('none')}
+          onNo={closeDialog}
         />
       )}
       {dialog === 'save' && (
         <SaveDialog
           defaultProjectName={defaultProjectName}
           defaultModelName={session.modelName}
-          onSave={(p, m) => { if (persist(p, m)) setDialog('none'); }}
-          onCancel={() => setDialog('none')}
+          onSave={(p, m) => { if (persist(p, m, storySave)) closeDialog(); }}
+          onCancel={closeDialog}
         />
       )}
       {dialog === 'photo' && (
@@ -419,11 +498,14 @@ export function StudioScreen() {
           render={renderPhotoFor}
           filename={`${(session.modelName || face.nameEl).replace(/\s+/g, '-')}-makeup.png`}
           onDone={onPhotoDone}
-          onClose={() => setDialog('none')}
+          onClose={closeDialog}
         />
       )}
+      {dialog === 'story' && story && (
+        <StoryDialog story={story} name={face.nameEl} locked={locked} onIdea={pickIdea} onClose={closeStory} />
+      )}
       {catwalk && face && (
-        <Catwalk face={face} layers={state.layers} bg={session.stageBg} caption={catwalk.caption} subcaption={catwalk.sub} onClose={() => setCatwalk(null)} />
+        <Catwalk face={face} layers={state.layers} bg={bg} caption={catwalk.caption} subcaption={catwalk.sub} onClose={closeCatwalk} />
       )}
       <Toast message={toast} onDone={() => setToast(null)} />
       {/* Κρατά την παλέτα της βάσης ενημερωμένη αν αλλάξει πρόσωπο */}

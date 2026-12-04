@@ -1,0 +1,112 @@
+.dialog:has(.before-after) {
+  padding-inline: 16px;
+}
+
+.before-after {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.before-after__frame {
+  --ba: 50%;
+  width: min(78vw, 56dvh, 512px, 100%);
+  aspect-ratio: 1;
+  touch-action: pan-y;
+  cursor: ew-resize;
+}
+
+.before-after__frame canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.before-after__before {
+  clip-path: inset(0 calc(100% - var(--ba)) 0 0);
+}
+
+.before-after__divider {
+  position: absolute;
+  inset-block: 0;
+  left: var(--ba);
+  width: 3px;
+  background: #fff;
+  box-shadow: 0 0 4px var(--plum-700);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.before-after__handle {
+  position: absolute;
+  top: 50%;
+  left: clamp(22px, var(--ba), calc(100% - 22px));
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--plum-700);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--plum-900);
+  box-shadow: var(--shadow-sm);
+}
+
+.before-after__handle::before,
+.before-after__handle::after {
+  content: '';
+  border: 6px solid transparent;
+}
+
+.before-after__handle::before {
+  border-right-color: currentColor;
+  border-left: 0;
+}
+
+.before-after__handle::after {
+  border-left-color: currentColor;
+  border-right: 0;
+}
+
+.before-after__label {
+  position: absolute;
+  top: 10px;
+  padding: 2px 9px;
+  background: var(--surface);
+  border-radius: var(--radius-pill);
+  color: var(--plum-900);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  pointer-events: none;
+  transition: opacity var(--transition-fast);
+}
+
+.before-after__label--before { left: 10px; }
+.before-after__label--after { right: 10px; }
+
+[data-hide-before] .before-after__label--before,
+[data-hide-after] .before-after__label--after {
+  opacity: 0;
+}
+
+.before-after__help {
+  font-size: var(--fs-sm);
+  line-height: 1.2;
+}
+
+@media (orientation: landscape) and (max-height: 470px) {
+  .dialog:has(.before-after) {
+    padding-block: 8px;
+    gap: 6px;
+  }
+
+  .dialog:has(.before-after) .dialog__title { font-size: var(--fs-md); }
+  .dialog:has(.before-after) .dialog__actions .btn { min-height: 44px; padding-block: 0.35em; }
+  .before-after { gap: 6px; }
+}

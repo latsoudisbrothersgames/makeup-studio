@@ -1,0 +1,56 @@
+.story-dialog__scene {
+  display: grid;
+  place-items: center;
+  min-height: 76px;
+  font-size: 2.75rem;
+}
+
+.story-dialog__heading {
+  font-size: var(--fs-md);
+}
+
+.story-dialog__ideas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.story-idea {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--lilac-100);
+  color: var(--plum-900);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.story-idea__dot {
+  flex: 0 0 1.15em;
+  height: 1.15em;
+  border: 2px solid rgba(59, 33, 64, 0.26);
+  border-radius: 50%;
+}
+
+/* Τηλέφωνο οριζόντια (844×390): η κάρτα χωρά ολόκληρη, τίτλος και «Πάμε!» φαίνονται χωρίς κύλιση. */
+@media (orientation: landscape) and (max-height: 470px) {
+  .dialog:has(.story-dialog__scene) {
+    padding-block: 10px;
+    gap: 8px;
+  }
+
+  .dialog:has(.story-dialog__scene) .dialog__title { font-size: var(--fs-md); }
+  .dialog:has(.story-dialog__scene) .dialog__body { gap: 6px; }
+  .dialog:has(.story-dialog__scene) .dialog__actions .btn { min-height: 44px; padding-block: 0.35em; }
+
+  .story-dialog__scene {
+    min-height: 0;
+    height: 40px;
+    font-size: 1.6rem;
+  }
+}

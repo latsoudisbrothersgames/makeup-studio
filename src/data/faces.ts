@@ -1,6 +1,8 @@
-import type { Face, FaceId, RegionMap } from '../types/face';
+import { FACE_IDS, type Face, type FaceId, type RegionMap } from '../types/face';
 import { buildRegionMap, DEFAULT_PARAMS } from './faces/defaultRegions';
 import { validateRegionMap } from '../engine/regions';
+
+export { isFaceId } from '../types/face';
 
 /** Χειροκίνητα JSON περιοχών ανά πρόσωπο (όταν υπάρχουν) — αλλιώς ο παραμετρικός χάρτης. */
 const regionFiles = import.meta.glob('./faces/*.regions.json', { eager: true, import: 'default' }) as Record<string, unknown>;
@@ -48,26 +50,23 @@ function shades(hex: string): string[] {
   return [to(1.12), to(1.06), hex, to(0.94), to(0.86)];
 }
 
-const BASE: Omit<Face, 'regions' | 'images' | 'hairUrl' | 'styles' | 'foundationShades'>[] = [
-  { id: 'f1', nameEl: 'Ελένη', hair: 'blonde', skinTone: '#f1d6c0', hairTone: '#e8c36a', tuning: { multiply: 1, color: 1, screen: 1 } },
-  { id: 'f2', nameEl: 'Μαρία', hair: 'brunette', skinTone: '#d8a882', hairTone: '#4a2e1e', tuning: { multiply: 0.95, color: 1.05, screen: 1.05 } },
-  { id: 'f3', nameEl: 'Άννα', hair: 'red', skinTone: '#f4dccb', hairTone: '#c4552a', tuning: { multiply: 1, color: 1, screen: 1 } },
-  { id: 'f4', nameEl: 'Σοφία', hair: 'black', skinTone: '#8e5a3c', hairTone: '#161214', tuning: { multiply: 0.7, color: 1.3, screen: 1.35 } },
-];
+const BASE: Record<FaceId, Omit<Face, 'id' | 'regions' | 'images' | 'hairUrl' | 'styles' | 'foundationShades'>> = {
+  f1: { nameEl: 'Ελένη', hair: 'blonde', skinTone: '#f1d6c0', hairTone: '#e8c36a', tuning: { multiply: 1, color: 1, screen: 1 } },
+  f2: { nameEl: 'Μαρία', hair: 'brunette', skinTone: '#d8a882', hairTone: '#4a2e1e', tuning: { multiply: 0.95, color: 1.05, screen: 1.05 } },
+  f3: { nameEl: 'Άννα', hair: 'red', skinTone: '#f4dccb', hairTone: '#c4552a', tuning: { multiply: 1, color: 1, screen: 1 } },
+  f4: { nameEl: 'Σοφία', hair: 'black', skinTone: '#8e5a3c', hairTone: '#161214', tuning: { multiply: 0.7, color: 1.3, screen: 1.35 } },
+};
 
-export const FACES: Face[] = BASE.map((b) => ({
-  ...b,
-  foundationShades: shades(b.skinTone),
-  images: imagesFor(b.id),
-  hairUrl: hairFor(b.id),
-  styles: stylesFor(b.id),
-  regions: regionsFor(b.id),
+export const FACES: Face[] = FACE_IDS.map((id) => ({
+  ...BASE[id],
+  id,
+  foundationShades: shades(BASE[id].skinTone),
+  images: imagesFor(id),
+  hairUrl: hairFor(id),
+  styles: stylesFor(id),
+  regions: regionsFor(id),
 }));
 
 export function faceById(id: string | undefined | null): Face | undefined {
   return FACES.find((f) => f.id === id);
-}
-
-export function isFaceId(v: unknown): v is FaceId {
-  return typeof v === 'string' && FACES.some((f) => f.id === v);
 }

@@ -1,5 +1,5 @@
 import { COSMETICS } from '../data/cosmetics';
-import { isFaceId } from '../data/faces';
+import { isFaceId } from '../types/face';
 import { readStorage, writeStorage, writeStorageStrict } from '../hooks/useLocalStorage';
 import type { AppliedLayer } from '../types/cosmetic';
 import type { Project, SaveResult } from '../types/project';

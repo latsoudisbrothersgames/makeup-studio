@@ -80,6 +80,10 @@
   text-overflow: ellipsis;
 }
 
+.pcard__compare {
+  grid-column: 1 / -1;
+}
+
 .pcard__badge {
   display: inline-block;
   font-size: var(--fs-sm);

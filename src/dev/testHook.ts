@@ -4,6 +4,7 @@ import type { Expression, Pt, RegionId } from '../types/face';
 /** API για Playwright/χειροκίνητες δοκιμές — ενεργό με ?test=1 ή σε DEV. */
 export interface StudioTestApi {
   ready: boolean;
+  story: string | null;
   apply(category: CosmeticCategory, color: string, opts?: { variant?: string; regionId?: RegionId; at?: Pt }): void;
   setExpression(e: Expression | null): void;
   freeze(on: boolean): void;
