@@ -49,3 +49,41 @@
 }
 
 .start__row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+/* Οριζόντια οθόνη (υπολογιστής, iPad και κινητό οριζόντια): εικόνα και τίτλος αριστερά, κουμπιά δεξιά,
+   ώστε τα κουμπιά να φαίνονται χωρίς κύλιση. Πίνακας αστεριών και υποσέλιδο από κάτω, σε όλο το πλάτος.
+   Η εικόνα (16:9) μικραίνει ώστε εικόνα και τίτλος να χωρούν στο ύψος της οθόνης. */
+@media (min-aspect-ratio: 6/5) {
+  .start {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center;
+    align-content: safe center;
+    column-gap: 32px;
+    row-gap: 20px;
+  }
+
+  .start > :first-child,
+  .start > :last-child { margin-block: 0; }
+
+  .start > :not(.start__hero):not(.start__actions) {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  .start__art {
+    width: min(100%, 820px, calc((100dvh - 130px) * 16 / 9));
+  }
+}
+
+/* Κινητό οριζόντια: χαμηλή οθόνη, πιο μικρά κουμπιά (στόχοι αφής ≥ 48 px). */
+@media (min-aspect-ratio: 6/5) and (max-height: 500px) {
+  .start { column-gap: 20px; row-gap: 14px; }
+  .start__hero { gap: 4px; }
+  .start .screen__title { font-size: var(--fs-lg); }
+  .start__art { width: min(100%, calc((100dvh - 80px) * 16 / 9)); border-width: 4px; }
+  .start__actions,
+  .start__row { gap: 8px; }
+  .start__actions .btn--xl { min-height: 56px; font-size: var(--fs-lg); padding-block: 0.3em; }
+  .start__actions .btn--lg { min-height: 48px; font-size: var(--fs-md); padding-block: 0.25em; }
+}
